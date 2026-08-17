@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Turf Trap</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050711;color:#fff;font-family:Inter,system-ui,Arial,sans-serif}
+body{touch-action:none}.screen{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.hidden{display:none!important}
+#home{background:radial-gradient(circle at 50% 35%,#17204b 0,#090c20 38%,#03040a 100%)}
+.bggrid{position:absolute;inset:-20%;opacity:.2;background-image:linear-gradient(#37d9ff22 1px,transparent 1px),linear-gradient(90deg,#37d9ff22 1px,transparent 1px);background-size:50px 50px;transform:perspective(500px) rotateX(60deg);animation:grid 7s linear infinite}
+@keyframes grid{to{transform:perspective(500px) rotateX(60deg) translateY(50px)}}
+.panel{position:relative;width:min(92vw,620px);padding:30px;border:1px solid #ffffff18;border-radius:26px;background:#090d1dcc;box-shadow:0 25px 90px #0008,0 0 60px #27d9ff12;backdrop-filter:blur(16px);text-align:center}
+h1{font-size:clamp(52px,12vw,100px);margin:0;letter-spacing:-5px;line-height:.9;text-shadow:0 0 18px #25ddff,0 0 45px #25ddff55}
+.tag{color:#aab5d6;margin:16px 0 24px;font-size:15px}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.label{font-size:11px;color:#7884aa;text-transform:uppercase;letter-spacing:1.5px;margin-top:17px}
+button{border:1px solid #ffffff18;background:#11172c;color:#dce6ff;border-radius:12px;padding:11px 14px;font-weight:700;cursor:pointer;transition:.15s;min-width:76px}
+button:hover{transform:translateY(-1px);background:#17203b}button.active{background:#19bde422;border-color:#22dfff;color:#6ceaff;box-shadow:0 0 18px #16d8ff20}
+.play{margin-top:22px;width:100%;padding:17px;border:0;border-radius:15px;background:linear-gradient(135deg,#25dcff,#6573ff);color:#02040b;font-size:20px;box-shadow:0 0 35px #2adfff44}
+.small{font-size:11px;color:#66718e;margin-top:14px}
+#game{background:#02040a}
+canvas{width:100%;height:100%;display:block}
+.hud{position:absolute;top:12px;left:12px;right:12px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+.hud button{pointer-events:auto;min-width:44px;padding:9px}
+.stat{padding:8px 12px;border:1px solid #ffffff16;background:#070b16cc;border-radius:12px;font-size:12px;color:#b9c6e6;backdrop-filter:blur(8px)}
+#count{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:90px;font-weight:900;text-shadow:0 0 35px #39dcff;pointer-events:none}
+#result{background:#03050bd9;backdrop-filter:blur(9px)}
+.resultbox{width:min(90vw,430px);padding:35px;border-radius:24px;text-align:center;background:#0a0f1c;border:1px solid #ffffff18;box-shadow:0 0 80px #000}
+.resultbox h2{font-size:48px;margin:0 0 8px}
+.victory{color:#5ef6c7;text-shadow:0 0 25px #4fffc7}.defeat{color:#ff6386;text-shadow:0 0 25px #ff3d6b}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:22px 0}.statcard{background:#10172a;border-radius:12px;padding:12px}.statcard b{display:block;font-size:18px;margin-top:4px}
+.actions{display:flex;gap:10px}.actions button{flex:1}
+#mobileControls{position:absolute;bottom:20px;left:0;right:0;height:145px;display:none;pointer-events:none}
+.pad{position:absolute;left:20px;bottom:5px;width:130px;height:130px;border-radius:50%;background:#ffffff0b;border:1px solid #ffffff18;pointer-events:auto}
+.knob{position:absolute;width:52px;height:52px;border-radius:50%;left:39px;top:39px;background:#22dfff55;border:1px solid #58eaffaa;box-shadow:0 0 20px #20dfff44}
+.tip{position:absolute;right:20px;bottom:28px;color:#7180a4;font-size:11px}
+@media(max-width:700px){#mobileControls{display:block}.panel{padding:24px}.panel h1{font-size:62px}.hud{top:8px}}
+</style>
+</head>
+<body>
+<div id="home" class="screen">
+  <div class="bggrid"></div>
+  <div class="panel">
+    <h1>TURF<br>TRAP</h1>
+    <div class="tag">Cut them off before they cut you off.</div>
+    <div class="label">Difficulty</div><div class="row" id="difficulty">
+      <button data-v="Easy">Easy</button><button data-v="Normal" class="active">Normal</button><button data-v="Hard">Hard</button><button data-v="Insane">Insane</button>
+    </div>
+    <div class="label">Arena Size</div><div class="row" id="size">
+      <button data-v="Small">Small</button><button data-v="Medium" class="active">Medium</button><button data-v="Large">Large</button>
+    </div>
+    <div class="label">Speed</div><div class="row" id="speed">
+      <button data-v="Chill">Chill</button><button data-v="Fast" class="active">Fast</button><button data-v="Turbo">Turbo</button>
+    </div>
+    <div class="label">Bot Style</div><div class="row" id="style">
+      <button data-v="Balanced" class="active">Balanced</button><button data-v="Aggressive">Aggressive</button><button data-v="Defensive">Defensive</button><button data-v="Tricky">Tricky</button>
+    </div>
+    <button class="play" id="play">PLAY</button>
+    <div class="small">Desktop: WASD / Arrow Keys · Mobile: drag the joystick</div>
+  </div>
+</div>
+
+<div id="game" class="screen hidden">
+  <canvas id="canvas"></canvas>
+  <div class="hud">
+    <div class="stat">TURF TRAP · <span id="diffHud">NORMAL</span> · <span id="styleHud">BALANCED</span></div>
+    <div class="stat">TIME <span id="timer">0.0</span>s</div>
+    <button id="pause">Ⅱ</button>
+  </div>
+  <div id="count"></div>
+  <div id="mobileControls"><div class="pad" id="pad"><div class="knob" id="knob"></div></div><div class="tip">DRAG TO STEER</div></div>
+</div>
+
+<div id="result" class="screen hidden">
+  <div class="resultbox">
+    <h2 id="resultTitle"></h2><div id="resultMsg" class="tag"></div>
+    <div class="stats">
+      <div class="statcard">Time Survived<b id="rTime">0s</b></div>
+      <div class="statcard">Near Misses<b id="rNear">0</b></div>
+      <div class="statcard">Turns Made<b id="rTurns">0</b></div>
+      <div class="statcard">Arena Space<b id="rSpace">100%</b></div>
+    </div>
+    <div class="actions"><button id="replay">REPLAY</button><button id="settings">CHANGE SETTINGS</button></div>
+  </div>
+</div>
+
+<script>
+const canvas=document.getElementById('canvas'),ctx=canvas.getContext('2d');
+let W=0,H=0, raf=0, running=false, paused=false, last=0, startTime=0;
+let cfg={difficulty:'Normal',size:'Medium',speed:'Fast',style:'Balanced'};
+let player,bot,arena,keys={},touch={x:0,y:0,on:false},nearMisses=0,turns=0,particles=[];
+const $=id=>document.getElementById(id);
+function choose(group,key){document.querySelectorAll('#'+group+' button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#'+group+' button').forEach(x=>x.classList.remove('active'));b.classList.add('active');cfg[key]=b.dataset.v})}
+choose('difficulty','difficulty');choose('size','size');choose('speed','speed');choose('style','style');
+
+window.addEventListener('resize',resize);
+window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase()))e.preventDefault()});
+window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+$('play').onclick=()=>startGame();
+$('replay').onclick=()=>startGame();
+$('settings').onclick=()=>{$('result').classList.add('hidden');$('home').classList.remove('hidden')};
+$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'▶':'Ⅱ';if(!paused){last=performance.now();raf=requestAnimationFrame(loop)}};
+
+function resize(){W=canvas.width=innerWidth*devicePixelRatio;H=canvas.height=innerHeight*devicePixelRatio;canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px';ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);W=innerWidth;H=innerHeight}
+resize();
+
+function startGame(){
+ $('home').classList.add('hidden');$('result').classList.add('hidden');$('game').classList.remove('hidden');
+ resize(); const margin=Math.min(W,H)*.08;
+ const ratio=cfg.size==='Small'?.72:cfg.size==='Large'?1.15:1;
+ arena={x:margin,y:Math.max(55,H*.09),w:Math.min(W-margin*2,(H-margin*2)*1.55)*ratio,h:Math.min(H-margin*1.7,W/1.55)*ratio};
+ arena.x=(W-arena.w)/2; arena.y=(H-arena.h)/2+12;
+ player=makeUnit(arena.x+arena.w*.28,arena.y+arena.h*.5,0);
+ bot=makeUnit(arena.x+arena.w*.72,arena.y+arena.h*.5,Math.PI);
+ player.speed=speedValue();bot.speed=player.speed;
+ nearMisses=0;turns=0;particles=[];running=true;paused=true;startTime=performance.now();
+ $('diffHud').textContent=cfg.difficulty.toUpperCase();
+ $('styleHud').textContent=cfg.style.toUpperCase();
+ countdown(()=>{paused=false;last=performance.now();raf=requestAnimationFrame(loop)});
+}
+function speedValue(){return cfg.speed==='Chill'?145:cfg.speed==='Turbo'?250:205}
+function makeUnit(x,y,a){return{x,y,a,trail:[],lastA:a,alive:true,speed:speedValue(),turnCooldown:0}}
+
+function countdown(done){
+ let n=3;$('count').textContent=n;
+ const t=setInterval(()=>{n--;if(n>0)$('count').textContent=n;else if(n===0)$('count').textContent='GO!';else{$('count').textContent='';clearInterval(t);done()}},600)
+}
+
+function inputDir(){
+ let x=0,y=0;
+ if(keys.w||keys.arrowup)y--; if(keys.s||keys.arrowdown)y++; if(keys.a||keys.arrowleft)x--; if(keys.d||keys.arrowright)x++;
+ if(touch.on){x=touch.x;y=touch.y}
+ if(x||y){let m=Math.hypot(x,y);return{x:x/m,y:y/m}} return null
+}
+function wrapAngle(a){while(a>Math.PI)a-=Math.PI*2;while(a<-Math.PI)a+=Math.PI*2;return a}
+function distToTrail(u,x,y){
+ let best=1e9;
+ for(let i=0;i<u.trail.length;i+=2){const p=u.trail[i],d=Math.hypot(x-p.x,y-p.y);if(d<best)best=d}
+ return best
+}
+function danger(x,y){
+ if(x<arena.x+8||x>arena.x+arena.w-8||y<arena.y+8||y>arena.y+arena.h-8)return true;
+ if(distToTrail(player,x,y)<9||distToTrail(bot,x,y)<9)return true;
+ return false;
+}
+function botThink(dt){
+ const level={Easy:0,Normal:1,Hard:2,Insane:3}[cfg.difficulty];
+ const style=cfg.style;
+ const horizon=[90,145,210,285][level];
+ const samples=[13,21,31,41][level];
+ const turnRate=[1.7,2.9,4.2,5.5][level];
+
+ const pointFree=(x,y)=>{
+   if(x<arena.x+12||x>arena.x+arena.w-12||y<arena.y+12||y>arena.y+arena.h-12)return false;
+   if(distToTrail(player,x,y)<11||distToTrail(bot,x,y)<11)return false;
+   return true;
+ };
+
+ // Fast local flood-fill: estimates how much safe territory exists beyond a heading.
+ // This makes the bot choose routes that preserve escape space instead of blindly chasing.
+ function spaceScore(sx,sy,dir){
+   const step=26, maxNodes=level===3?170:level===2?130:90;
+   const seen=new Set(), q=[{x:sx,y:sy,d:0}];
+   let count=0;
+   while(q.length && count<maxNodes){
+     const n=q.shift();
+     const gx=Math.round(n.x/step),gy=Math.round(n.y/step),key=gx+","+gy;
+     if(seen.has(key))continue;
+     seen.add(key);
+     if(!pointFree(n.x,n.y))continue;
+     count++;
+     if(n.d<5){
+       const angles=[dir,dir+Math.PI/2,dir-Math.PI/2,dir+Math.PI];
+       for(const a of angles)q.push({x:n.x+Math.cos(a)*step,y:n.y+Math.sin(a)*step,d:n.d+1});
+     }
+   }
+   return count;
+ };
+
+ function predictPlayer(t){
+   // Follow the player's current heading, then slightly bend toward recent turns.
+   let a=player.a;
+   if(player.trail.length>18){
+     const a0=Math.atan2(
+       player.trail[player.trail.length-1].y-player.trail[player.trail.length-12].y,
+       player.trail[player.trail.length-1].x-player.trail[player.trail.length-12].x
+     );
+     a=wrapAngle(a*.72+a0*.28);
+   }
+   return {x:player.x+Math.cos(a)*player.speed*t,y:player.y+Math.sin(a)*player.speed*t,a};
+ }
+
+ let bestA=bot.a,best=-Infinity;
+ const fp=predictPlayer([.35,.55,.8,1.05][level]);
+
+ for(let i=-samples;i<=samples;i++){
+   const a=bot.a+i*(Math.PI/samples);
+   let score=0,valid=true;
+
+   // Multi-step safety check.
+   for(let d=12;d<=horizon;d+=18){
+     const x=bot.x+Math.cos(a)*d,y=bot.y+Math.sin(a)*d;
+     if(!pointFree(x,y)){valid=false;score-=2500;break}
+     const edge=Math.min(x-arena.x,arena.x+arena.w-x,y-arena.y,arena.y+arena.h-y);
+     score+=Math.min(edge,90)*.035;
+   }
+   if(!valid)continue;
+
+   const reach=horizon*.62;
+   const bx=bot.x+Math.cos(a)*reach,by=bot.y+Math.sin(a)*reach;
+   const intercept=Math.hypot(bx-fp.x,by-fp.y);
+
+   // Core tactical objective: get ahead of the player, not directly behind them.
+   score+=Math.max(0,420-intercept)*.42;
+
+   // Estimate escape space.
+   score+=spaceScore(bx,by,a)*(level>=2?1.35:.65);
+
+   // Encourage cutting across the player's projected line.
+   const side=Math.sin(fp.a)*(bx-fp.x)-Math.cos(fp.a)*(by-fp.y);
+   score+=(120-Math.min(120,Math.abs(side)))*.7;
+
+   const enemyDist=Math.hypot(bot.x-player.x,bot.y-player.y);
+   if(style==="Aggressive"){
+     score+=(650-Math.min(650,enemyDist))*.20;
+     score+=Math.max(0,180-intercept)*.9;
+   }else if(style==="Defensive"){
+     score+=spaceScore(bot.x,bot.y,a)*1.8;
+     score+=Math.min(160,Math.min(
+       bot.x-arena.x,arena.x+arena.w-bot.x,
+       bot.y-arena.y,arena.y+arena.h-bot.y
+     ))*.55;
+   }else if(style==="Tricky"){
+     // Favor side attacks and routes that intersect the predicted player route.
+     score+=Math.abs(side)*.18;
+     score+=Math.max(0,170-intercept)*.7;
+   }
+
+   // Avoid excessive turning unless the new route is meaningfully better.
+   score-=Math.abs(wrapAngle(a-bot.a))*1.2;
+
+   if(score>best){best=score;bestA=a}
+ }
+
+ let delta=wrapAngle(bestA-bot.a);
+ bot.a+=Math.max(-turnRate*dt,Math.min(turnRate*dt,delta));
+
+ // Tactical emergency recovery: if current route is becoming dangerous, turn toward
+ // the safest of three escape headings immediately.
+ const aheadX=bot.x+Math.cos(bot.a)*42,aheadY=bot.y+Math.sin(bot.a)*42;
+ if(!pointFree(aheadX,aheadY)){
+   let safeA=bot.a,safe=-Infinity;
+   for(const off of [-1.15,-.6,.6,1.15,Math.PI]){
+     const a=bot.a+off,x=bot.x+Math.cos(a)*55,y=bot.y+Math.sin(a)*55;
+     if(pointFree(x,y)){
+       const s=spaceScore(x,y,a);
+       if(s>safe){safe=s;safeA=a}
+     }
+   }
+   bot.a=wrapAngle(safeA);
+ }
+
+ // Personality tactics.
+ if(style==="Aggressive" && level>=2){
+   const target=Math.atan2(fp.y-bot.y,fp.x-bot.x);
+   const d=wrapAngle(target-bot.a);
+   bot.a+=Math.max(-1.0*dt,Math.min(1.0*dt,d));
+ }
+ if(style==="Defensive" && level>=2){
+   const cx=arena.x+arena.w*.5,cy=arena.y+arena.h*.5;
+   const home=Math.atan2(cy-bot.y,cx-bot.x);
+   const d=wrapAngle(home-bot.a);
+   bot.a+=Math.max(-.45*dt,Math.min(.45*dt,d));
+ }
+ if(style==="Tricky" && level>=1 && Math.random()<dt*.28){
+   const side=Math.random()<.5?-1:1;
+   const fake=bot.a+side*(.35+.25*Math.random());
+   if(pointFree(bot.x+Math.cos(fake)*50,bot.y+Math.sin(fake)*50))bot.a=fake;
+ }
+}
+function addParticle(x,y,type){for(let i=0;i<type;i++){let a=Math.random()*Math.PI*2,s=40+Math.random()*150;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.45+Math.random()*.4})}}
+function updateUnit(u,dt){
+ const nx=u.x+Math.cos(u.a)*u.speed*dt,ny=u.y+Math.sin(u.a)*u.speed*dt;
+ u.trail.push({x:u.x,y:u.y});if(u.trail.length>5000)u.trail.shift();
+ u.x=nx;u.y=ny;
+ let da=Math.abs(wrapAngle(u.a-u.lastA));if(da>.25){turns++;u.lastA=u.a}
+}
+function collision(u,other){
+ if(u.x<arena.x||u.x>arena.x+arena.w||u.y<arena.y||u.y>arena.y+arena.h)return true;
+ for(let i=0;i<other.trail.length;i+=2)if(Math.hypot(u.x-other.trail[i].x,u.y-other.trail[i].y)<8)return true;
+ for(let i=0;i<u.trail.length-35;i+=2)if(Math.hypot(u.x-u.trail[i].x,u.y-u.trail[i].y)<8)return true;
+ return false;
+}
+function checkNear(){if(Math.hypot(player.x-bot.x,player.y-bot.y)<38)nearMisses++}
+function loop(now){
+ if(!running||paused)return;const dt=Math.min(.035,(now-last)/1000);last=now;
+ const dir=inputDir();if(dir){const target=Math.atan2(dir.y,dir.x),d=wrapAngle(target-player.a),rate=7;player.a+=Math.max(-rate*dt,Math.min(rate*dt,d))}
+ botThink(dt);updateUnit(player,dt);updateUnit(bot,dt);checkNear();
+ if(collision(player,bot)){finish(false,player.x,player.y);return}
+ if(collision(bot,player)){finish(true,bot.x,bot.y);return}
+ particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.94;p.vy*=.94;p.life-=dt});particles=particles.filter(p=>p.life>0);
+ $('timer').textContent=((now-startTime)/1000).toFixed(1);draw();raf=requestAnimationFrame(loop)
+}
+function draw(){
+ ctx.clearRect(0,0,W,H);
+ const pulse=0.5+0.5*Math.sin(performance.now()/700);
+
+ const grd=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*.7);grd.addColorStop(0,'#101b3a');grd.addColorStop(1,'#02040a');ctx.fillStyle=grd;ctx.fillRect(0,0,W,H);
+ ctx.save();ctx.strokeStyle='#1a9bb522';ctx.lineWidth=1;
+ for(let x=arena.x;x<arena.x+arena.w;x+=28){ctx.beginPath();ctx.moveTo(x,arena.y);ctx.lineTo(x,arena.y+arena.h);ctx.stroke()}
+ for(let y=arena.y;y<arena.y+arena.h;y+=28){ctx.beginPath();ctx.moveTo(arena.x,y);ctx.lineTo(arena.x+arena.w,y);ctx.stroke()}
+ ctx.strokeStyle=`rgba(56,223,255,${0.48+0.22*pulse})`;ctx.lineWidth=3;ctx.shadowBlur=20;ctx.shadowColor='#22dfff';ctx.strokeRect(arena.x,arena.y,arena.w,arena.h);ctx.restore();
+ drawTrail(player,'#34e7ff');drawTrail(bot,'#ff4f91');drawUnit(player,'#39e9ff');drawUnit(bot,'#ff4f91');
+ particles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life*1.6);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(p.x,p.y,2.5,0,Math.PI*2);ctx.fill()});ctx.globalAlpha=1
+}
+function drawTrail(u,c){
+ if(u.trail.length<2)return;ctx.save();ctx.lineWidth=5;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=c;ctx.shadowColor=c;ctx.shadowBlur=14;ctx.beginPath();ctx.moveTo(u.trail[0].x,u.trail[0].y);u.trail.forEach(p=>ctx.lineTo(p.x,p.y));ctx.stroke();ctx.restore()
+}
+function drawUnit(u,c){
+ ctx.save();ctx.translate(u.x,u.y);ctx.rotate(u.a);ctx.fillStyle=c;ctx.shadowColor=c;ctx.shadowBlur=25;ctx.beginPath();ctx.moveTo(12,0);ctx.lineTo(-8,-9);ctx.lineTo(-4,0);ctx.lineTo(-8,9);ctx.closePath();ctx.fill();ctx.fillStyle='#fff';ctx.shadowBlur=0;ctx.beginPath();ctx.arc(2,0,2.8,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle='#ffffffaa';ctx.lineWidth=1;ctx.beginPath();ctx.arc(0,0,13,0,Math.PI*2);ctx.stroke();ctx.restore()
+}
+function finish(win,x,y){
+ running=false;addParticle(x,y,28);draw();setTimeout(()=>{
+  $('game').classList.add('hidden');$('result').classList.remove('hidden');
+  $('resultTitle').textContent=win?'VICTORY':'DEFEAT';$('resultTitle').className=win?'victory':'defeat';
+  $('resultMsg').textContent=win?'Perfect cut-off.':'The bot cut you off.';
+  $('rTime').textContent=((performance.now()-startTime)/1000).toFixed(1)+'s';
+  $('rNear').textContent=nearMisses;$('rTurns').textContent=turns;
+  const total=arena.w*arena.h,remaining=Math.max(0,total-(player.trail.length+bot.trail.length)*8);
+  $('rSpace').textContent=Math.round(remaining/total*100)+'%';
+ },420)
+}
+
+// Touch joystick
+const pad=$('pad'),knob=$('knob');
+function touchMove(e){
+ const t=e.touches[0],r=pad.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+ let dx=t.clientX-cx,dy=t.clientY-cy,m=Math.hypot(dx,dy),max=42;if(m>max){dx=dx/m*max;dy=dy/m*max}
+ touch.x=dx/max;touch.y=dy/max;knob.style.transform=`translate(${dx}px,${dy}px)`;
+}
+pad.addEventListener('touchstart',e=>{touch.on=true;touchMove(e)},{passive:false});
+pad.addEventListener('touchmove',e=>{touchMove(e);e.preventDefault()},{passive:false});
+pad.addEventListener('touchend',()=>{touch.on=false;touch.x=touch.y=0;knob.style.transform='translate(0,0)'});
+</script>
+</body>
+</html>
